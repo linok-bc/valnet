@@ -8,7 +8,7 @@ kept frames), so every flight stays represented.
 Reads <split dir>/<split>.txt (already visibility-filtered, see
 filter_visibility.py) and writes <split dir>/<split>_every<N>.txt.
 
-    python scripts/subsample_split.py --stride 5 --splits train val
+    python -m tools.subsample_split --stride 5 --splits train val
 """
 
 import argparse

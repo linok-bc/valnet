@@ -4,7 +4,7 @@
 One metric for every model, so they compare on equal terms:
 
     --weights   score a DeepLabV3+ checkpoint (mask = sigmoid > 0.5)
-    --yolo-json score saved YOLO predictions (scripts/predict_flights.py JSON;
+    --yolo-json score saved YOLO predictions (scripts/predict_flights.py JSON, on exp/seg-comparison;
                 mask = highest-confidence polygon, filled)
 
 Both are scored on the same frame list (default: the visibility-filtered

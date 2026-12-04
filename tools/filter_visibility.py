@@ -13,8 +13,8 @@ input, so the script can be rerun with a different fraction. Writes the
 filtered train/val/test.txt in place, plus visibility_filter.json with
 per-split and per-regime counts.
 
-    python scripts/filter_visibility.py
-    python scripts/filter_visibility.py --fraction 1.0
+    python -m tools.filter_visibility
+    python -m tools.filter_visibility --fraction 1.0
 """
 
 import argparse

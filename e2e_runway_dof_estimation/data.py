@@ -6,7 +6,8 @@ A flight folder, as written by the X-Plane 12 landing collector:
     images/<i>.jpg        1280x720 camera frames
     pose/<i>.txt          yaw pitch roll (deg)
     position/<i>.txt      along height right (m; along < 0 before the threshold)
-    labels/<i>.txt        runway polygon, YOLO-seg format (optional; used for IoU only)
+    labels/<i>.txt        runway polygon, YOLO-seg format (needed: the estimator's loader reads
+                          it; also used for mask IoU)
     weather.json          weather regime and settings (weather flights only)
 """
 

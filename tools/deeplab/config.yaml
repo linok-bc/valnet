@@ -1,5 +1,5 @@
 # DeepLabV3+ (ResNet-50, COCO-pretrained backbone + ASPP) on the new xp12 data.
-# Same frame lists as YOLO and VALNet (configs/xp12_combined.yaml); native 1280x720 input.
+# Same frame lists the YOLO and VALNet runs used (exp/seg-comparison); native 1280x720 input.
 
 data:
   root: datasets/xp12_splits/combined

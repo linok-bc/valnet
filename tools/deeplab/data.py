@@ -1,7 +1,7 @@
 """xp12 frames as (image, binary runway mask) for semantic segmentation.
 
-Reads the same split lists as YOLO and VALNet (configs/xp12_combined.yaml) and
-rasterises each YOLO-format polygon label (one or more lines of normalized
+Reads the combined split lists in datasets/xp12_splits/combined (visibility-filtered by
+tools/filter_visibility.py, subsampled by tools/subsample_split.py) and rasterises each YOLO-format polygon label (one or more lines of normalized
 x y pairs) into a mask at the native 1280x720. No resizing or letterboxing: a
 fully convolutional network takes the native frame, and the mask is scored at
 the resolution the labels were drawn in.

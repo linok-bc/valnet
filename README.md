@@ -15,7 +15,8 @@ angle between the nose and the ground track that a crosswind sets up.
 ## Results
 
 On the 88 test flights at airports the models never saw in training (20,832 frames,
-150–1500 m before the threshold, easy and weather conditions):
+150–1500 m before the threshold, easy and weather conditions; weather/000209 is left out
+because its logged height is about 165 m too high):
 
 | Range to threshold | Yaw MAE | Cross-track MAE |
 |---|---|---|
@@ -25,8 +26,9 @@ On the 88 test flights at airports the models never saw in training (20,832 fram
 | 1000–1500 m | 0.048° | 0.78 m |
 | **All** | **0.047°** | **0.53 m** (95th percentile 1.70 m) |
 
-DeepLabV3+'s runway masks average 0.891 IoU against the labels over the 49,792-frame test
-split. Two design choices are measured in the `exp/` branches:
+DeepLabV3+'s runway masks average 0.891 IoU against the labels over every frame of the test
+split (49,792 frames from 89 flights, including frames past the threshold and beyond 1.5 km).
+Two design choices are measured in the `exp/` branches:
 - **Crab-angle EKF.** The original 3-state filter averaged 2.17 m of cross-track error, because
   it drifts sideways in a crosswind (`exp/crab-ekf`).
 - **Runway geometry from the database.** Using the database instead of fitting each flight's
@@ -88,7 +90,7 @@ saved = pipeline.load_preloaded("weather_000185")   # a preloaded run, no comput
 ```
 
 `--flight` takes one of the four sample names above, downloaded on first use, or any flight
-folder from the dataset.
+folder in the layout described under Data and assets.
 
 Check an install with `python tests/test_smoke.py`. It loads every preloaded run and checks
 its saved summary, then runs two samples through the full pipeline against reference numbers
@@ -96,8 +98,9 @@ its saved summary, then runs two samples through the full pipeline against refer
 
 ## Data and assets
 
-- **Dataset:** [`linok-bc/xp12_flights`](https://huggingface.co/datasets/linok-bc/xp12_flights),
-  145 easy and 468 weather approaches in seven conditions (68 GB), with airport-grouped splits.
+- **Dataset:** 145 easy and 468 weather approaches in seven conditions, recorded in
+  X-Plane 12, with airport-grouped train/val/test splits. It is not distributed with this
+  repository; the four sample flights below are what ships.
 - **Assets:** the private model repo `linok-bc/e2e-runway-dof-estimation` holds the DeepLabV3+
   weights, the runway database (`runways.dat`), four sample flights and their preloaded runs
   (rebuild with `python -m tools.precompute_runs`). They are cached
@@ -115,7 +118,7 @@ runway.
 |---|---|
 | `e2e_runway_dof_estimation/` | The package: `data` (flights, runway database), `segment` (DeepLabV3+), `estimate` (wrapper around the submodule), `pipeline`, `viz`, `demo` (command line), `app` (Gradio), `assets` |
 | `capstone-dof-estimation/` | Submodule: fork of [samuelmoyal/Restart](https://github.com/samuelmoyal/Restart), branch `crab-ekf`, which adds the crab-angle EKF state |
-| `tools/` | Reproduce the model: `filter_visibility.py`, `subsample_split.py`, then `python -m tools.deeplab.train` and `python -m tools.deeplab.eval`; `precompute_runs.py` rebuilds the preloaded runs |
+| `tools/` | Reproduce the model (needs the full dataset under `datasets/`): `python -m tools.filter_visibility`, `python -m tools.subsample_split`, then `python -m tools.deeplab.train` and `python -m tools.deeplab.eval`; `python -m tools.precompute_runs` rebuilds the preloaded runs |
 | `tests/` | The smoke test |
 
 ## Experiments
