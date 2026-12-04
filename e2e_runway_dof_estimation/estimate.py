@@ -1,7 +1,7 @@
 """Yaw and cross-track from runway masks: Samuel Moyal's estimator with the crab-angle EKF.
 
 The estimator is the capstone-dof-estimation submodule (fork of samuelmoyal/Restart, branch
-crab-ekf): `maskfit_analytic_lm` fits the runway's projected outline to each mask with the
+main): `maskfit_analytic_lm` fits the runway's projected outline to each mask with the
 along-track distance, height, pitch and roll taken as known (from the INS), and its kinematic
 EKF tracks yaw, yaw rate, cross-track and the crab angle. The crab state matters in a
 crosswind: without it the filter moves the aircraft along its nose and drifts sideways.

@@ -117,7 +117,7 @@ runway.
 | Path | What |
 |---|---|
 | `e2e_runway_dof_estimation/` | The package: `data` (flights, runway database), `segment` (DeepLabV3+), `estimate` (wrapper around the submodule), `pipeline`, `viz`, `demo` (command line), `app` (Gradio), `assets` |
-| `capstone-dof-estimation/` | Submodule: fork of [samuelmoyal/Restart](https://github.com/samuelmoyal/Restart), branch `crab-ekf`, which adds the crab-angle EKF state |
+| `capstone-dof-estimation/` | Submodule: fork of [samuelmoyal/Restart](https://github.com/samuelmoyal/Restart), branch `main`: Samuel's code plus the crab-angle EKF state, which is the default filter |
 | `tools/` | Reproduce the model (needs the full dataset under `datasets/`): `python -m tools.filter_visibility`, `python -m tools.subsample_split`, then `python -m tools.deeplab.train` and `python -m tools.deeplab.eval`; `python -m tools.precompute_runs` rebuilds the preloaded runs |
 | `tests/` | The smoke test |
 
