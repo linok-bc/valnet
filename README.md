@@ -111,12 +111,16 @@ press Run (needs a GPU); the app runs the pipeline and renders the replay.
 The preloaded runs are a showcase, picked from the 88 test flights for low cross-track error.
 Over all 88 the average is 0.047° yaw and 0.53 m cross-track (see Results).
 
-| Preloaded run | Flight | Frames | Yaw MAE | Cross-track MAE |
-|---|---|---|---|---|
-| `weather_000185` | ESIB 19, clear, 7.3 m/s crosswind | 237 | 0.029° | 0.19 m |
-| `weather_000331` | UMBB 29, heavy rain, 5.9 m/s crosswind | 233 | 0.023° | 0.30 m |
-| `weather_000270` | EETU 26, haze | 232 | 0.012° | 0.20 m |
-| `easy_000126` | USNN 21, clear | 245 | 0.011° | 0.17 m |
+Each run spans 1.5 km out to the end of the recording, through touchdown. The first columns are
+the whole run; the last two split out the approach (150–1500 m, as in Results) and the part of
+the runway more than 200 m past the threshold, where errors are largest.
+
+| Preloaded run | Flight | Frames | Yaw MAE | Cross-track MAE | 150–1500 m | 200+ m past |
+|---|---|---|---|---|---|---|
+| `weather_000185` | ESIB 19, clear, 7.3 m/s crosswind | 374 | 0.212° | 0.46 m | 0.029° / 0.19 m | 0.89° / 1.37 m |
+| `weather_000331` | UMBB 29, heavy rain, 5.9 m/s crosswind | 394 | 0.326° | 0.57 m | 0.023° / 0.30 m | 1.36° / 1.44 m |
+| `weather_000270` | EETU 26, haze | 362 | 0.123° | 0.26 m | 0.012° / 0.20 m | 0.55° / 0.47 m |
+| `easy_000126` | USNN 21, clear | 412 | 0.129° | 0.33 m | 0.011° / 0.17 m | 0.46° / 0.62 m |
 
 From Python:
 
