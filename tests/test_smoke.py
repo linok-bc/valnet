@@ -1,5 +1,6 @@
-"""Smoke tests: the full pipeline on two of the sample flights (needs a GPU), and every preloaded
-run loads and reproduces its saved summary (no GPU). Both need `hf auth login`.
+"""Smoke tests: the full pipeline on two of the sample flights (needs a GPU), one of them also
+through touchdown, and every preloaded run loads and reproduces its saved summary (no GPU).
+All need `hf auth login`.
 
     python -m pytest tests            # or: python tests/test_smoke.py
 
@@ -17,6 +18,11 @@ REFERENCE = {   # flight: (frames, yaw MAE deg, cross-track MAE m, mask IoU)
     "weather_000270": (232, 0.0119, 0.202, 0.917),     # haze, EETU 26
 }
 
+# The demo's span (1.5 km out to the end of the recording): (frames, {past-threshold row: (frames,
+# yaw MAE deg, cross-track MAE m)}); on the runway the tolerances are wider
+PAST_REFERENCE = {"weather_000185": (374, {"0-200 m past": (38, 0.135, 0.393),
+                                           "200+ m past": (72, 0.891, 1.37)})}
+
 
 def check(flight, reference):
     frames, yaw, xt, iou = reference
@@ -31,6 +37,23 @@ def check(flight, reference):
 def test_samples():
     for flight, ref in REFERENCE.items():
         check(flight, ref)
+
+
+def check_past(flight, reference):
+    frames, rows = reference
+    s = pipeline.run(flight, min_range=pipeline.DEMO_MIN_RANGE).summary()
+    assert s["frames"] == frames, (flight, s["frames"])
+    for label, (n, yaw, xt) in rows.items():
+        p = s["by_range"][label]
+        assert p["frames"] == n, (flight, label, p["frames"])
+        assert math.isclose(p["yaw_mae_deg"], yaw, abs_tol=0.05), (flight, label, p["yaw_mae_deg"])
+        assert math.isclose(p["xtrack_mae_m"], xt, abs_tol=0.2), (flight, label, p["xtrack_mae_m"])
+    return s
+
+
+def test_past_threshold():
+    for flight, ref in PAST_REFERENCE.items():
+        check_past(flight, ref)
 
 
 def check_preloaded(name):
@@ -53,3 +76,9 @@ if __name__ == "__main__":
         s = check(flight, ref)
         print(f"ok  {flight}: {s['frames']} frames, yaw {s['yaw_mae_deg']:.3f} deg, "
               f"cross-track {s['xtrack_mae_m']:.2f} m, IoU {s['mask_iou']:.3f}")
+    for flight, ref in PAST_REFERENCE.items():
+        s = check_past(flight, ref)
+        for label in ref[1]:
+            p = s["by_range"][label]
+            print(f"ok  {flight} {label}: {p['frames']} frames, yaw {p['yaw_mae_deg']:.3f} deg, "
+                  f"cross-track {p['xtrack_mae_m']:.2f} m")

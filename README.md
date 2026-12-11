@@ -10,7 +10,10 @@ camera frame ──► DeepLabV3+ ──► runway mask ──► mask-fit estim
 The along-track distance, height, pitch and roll are taken as known (from the INS); the runway's
 width and length come from the runway database. The estimator fits the runway's projected
 outline to each mask, and the EKF tracks yaw, yaw rate, cross-track and the crab angle, the
-angle between the nose and the ground track that a crosswind sets up.
+angle between the nose and the ground track that a crosswind sets up. Past the threshold,
+where the runway's near end is behind the camera, the outline is the part of the runway still
+ahead of the aircraft, and the camera's height above the runway is fitted along with yaw and
+cross-track (see Past the threshold and through touchdown).
 
 ## Results
 
@@ -34,6 +37,39 @@ Two design choices are measured in the `exp/` branches:
 - **Runway geometry from the database.** Using the database instead of fitting each flight's
   runway to its labels costs 0.03 m of cross-track.
 
+### Past the threshold and through touchdown
+
+Every recorded flight lands. The wheels touch down typically about 340 m past the threshold,
+and the recording stops about 190 m into the rollout (the capture plugin ends it 200 m after
+touchdown). On the same 88 flights:
+
+| Past the threshold | Frames | Yaw MAE | Cross-track MAE (95th percentile) |
+|---|---|---|---|
+| 0–200 m (flare) | 3,688 | 0.12° | 0.51 m (1.34 m) |
+| 200 m to touchdown | 2,840 | 0.50° | 1.15 m (4.5 m) |
+| Touchdown to the end | 4,162 | 1.73° | 3.25 m (10.9 m) |
+
+Four changes in the estimator make this work:
+- **Clipping.** Projecting the whole runway rectangle fails once its threshold corners are
+  behind the camera, so the rectangle is first clipped to the part in front of the camera
+  (`project_runway_polygon_local`).
+- **Height correction.** The INS height is referenced to the threshold elevation, and on the
+  runway the camera's real height above the pavement can differ from it by several metres
+  (on ESIB 19 the logged height is 0.2 m while the image shows the camera about 4.5 m above the
+  pavement). Each frame therefore also fits a height correction (the known runway width ties
+  the edges' slopes to height), searched ±3 m around the previous frame's correction so it can
+  follow a large offset.
+- **Fitting only the informative rows.** On the ground the mask fills the bottom of the image
+  from side to side and only a thin strip below the horizon shows the edges; the fit drops the
+  rows below it.
+- **Filter.** Past the threshold the filter allows faster turns, for the flare, the de-crab at
+  touchdown and the steering on the rollout.
+
+Before these (clipping and an untracked ±3 m height search) the first 200 m scored 0.78 m and
+0.18°, and after touchdown 20.6 m and 12.9°. After touchdown the median flight is now at 2.6 m,
+but about a fifth of flights are above 5 m: the fit locks onto a wrong combination of yaw,
+cross-track and height that matches the thin strip of runway edge.
+
 ## Quick start
 
 ```bash
@@ -44,7 +80,9 @@ pip install -e . --no-deps
 hf auth login        # the assets repo is private
 ```
 
-Run one flight from the command line; this writes `replay.mp4`, `frames.csv` and `summary.json`:
+Run one flight from the command line, from 1.5 km out through touchdown to the end of the
+recording; this writes `replay.mp4`, `frames.csv` and `summary.json` (`--min-range 150` stops
+150 m before the threshold instead, as in the 88-flight results):
 
 ```bash
 python -m e2e_runway_dof_estimation.demo --flight weather_000185
@@ -93,8 +131,8 @@ saved = pipeline.load_preloaded("weather_000185")   # a preloaded run, no comput
 folder in the layout described under Data and assets.
 
 Check an install with `python tests/test_smoke.py`. It loads every preloaded run and checks
-its saved summary, then runs two samples through the full pipeline against reference numbers
-(about 30 s on a GPU).
+its saved summary, then runs two samples through the full pipeline against reference numbers,
+one of them also through touchdown (a few minutes on a GPU).
 
 ## Data and assets
 
@@ -108,9 +146,9 @@ its saved summary, then runs two samples through the full pipeline against refer
 
 A flight folder holds `images/`, `pose/` (yaw pitch roll), `position/` (along height right,
 along < 0 before the threshold), `labels/` (runway polygons, used for IoU and by the
-estimator's loader) and `meta.txt`. By default the demo runs on frames 150–1500 m before the
-threshold, and skips frames beyond half the visibility, where the camera can barely see the
-runway.
+estimator's loader) and `meta.txt`. By default the demo runs on frames from 1500 m before the
+threshold to the end of the recording, and skips frames beyond half the visibility, where the camera can
+barely see the runway.
 
 ## Repository layout
 
@@ -148,6 +186,10 @@ Tag `pre-restructure` is the repository as it was before this split.
 - Yaw is smoothed more than it needs to be: the EKF assumes 0.15° of yaw measurement noise
   where the per-frame estimate is good to about 0.04°.
 - The runway model is flat, so a sloped runway (for example ZMUB 14) fits less well.
+- After touchdown errors are several times larger than on the approach (3.3 m and 1.7° on
+  average), and about a fifth of flights lock onto a wrong solution on the runway.
+- On the runway the label masks match the image less well (they assume a flat runway at the
+  threshold's elevation), so mask IoU there understates the segmentation.
 
 ## Credits
 

@@ -45,8 +45,8 @@ class Flight:
         return tuple(map(float, (self.root / "position" / f"{i:06d}.txt").read_text().split()[:3]))
 
     def range_m(self, i: int) -> float:
-        """Distance along the approach to the threshold; 0 once past it."""
-        return max(0.0, -self.position(i)[0])
+        """Distance along the approach to the threshold; negative once past it."""
+        return -self.position(i)[0]
 
     def label_mask(self, i: int):
         """Binary runway mask from the label polygon(s), or None if unlabelled."""
@@ -61,7 +61,8 @@ class Flight:
         return m.astype(bool)
 
     def frames(self, min_range=150.0, max_range=1500.0, visibility_filter=True) -> list:
-        """Approach frames inside [min_range, max_range] m of the threshold.
+        """Approach frames inside [min_range, max_range] m of the threshold. A negative
+        min_range continues past the threshold, e.g. -200 for 200 m down the runway.
 
         With visibility_filter, frames whose slant range is beyond half the visibility are
         dropped: there the runway keeps under ~22% contrast and the label can show a runway

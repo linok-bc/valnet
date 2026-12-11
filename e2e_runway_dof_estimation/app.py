@@ -33,7 +33,12 @@ would give them.
   these runways are 30–60 m wide.
 - **Mask IoU**: overlap between the predicted and the true runway mask, from 0 (none) to 1
   (perfect). *Higher is better.*
-- **Frames**: camera frames scored, 150–1500 m before the threshold, within half the visibility.
+- **Frames**: camera frames scored, from 1500 m before the threshold to the end of the
+  recording, within half the visibility. The recording runs through touchdown (typically about
+  350 m past the threshold) and stops about 190 m into the rollout. Past the threshold the fit
+  uses the part of the runway still ahead of the aircraft, and errors are larger there,
+  especially on the runway (the "200+ m past" row). Mask IoU is lower there too: on the ground
+  the true runway outline is less accurate.
 
 In the video, teal is the predicted runway mask, white the true runway, and amber the runway
 drawn from the estimated yaw and cross-track. The plots on the right compare estimate (amber)
@@ -83,6 +88,7 @@ def run_flight(folder, progress=gr.Progress()):
             _models.update(segmenter=Segmenter(), estimator=Estimator())
         progress(0, desc="segmenting")
         result = pipeline.run(folder, segmenter=_models["segmenter"], estimator=_models["estimator"],
+                              min_range=pipeline.DEMO_MIN_RANGE,
                               progress=lambda d, n: progress(d / n, desc=f"segmenting {d}/{n}"))
         progress(1, desc="rendering the replay")
         path = Path(tempfile.gettempdir()) / f"replay_{result.flight.name.replace('/', '_')}.mp4"

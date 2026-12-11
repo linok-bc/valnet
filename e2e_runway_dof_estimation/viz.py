@@ -26,14 +26,16 @@ def text(img, s, xy, scale=0.6, color=INK, thick=1):
 
 
 class Plot:
-    """A series against range (km), range decreasing to the right."""
+    """A series against range (km), range decreasing to the right; negative past the threshold."""
 
-    def __init__(self, x0, y0, w, h, title, lo, hi, rmax, ticks=None):
-        self.x0, self.y0, self.w, self.h, self.title, self.lo, self.hi, self.rmax = x0, y0, w, h, title, lo, hi, rmax
+    def __init__(self, x0, y0, w, h, title, lo, hi, rmax, ticks=None, rmin=0.0):
+        self.x0, self.y0, self.w, self.h, self.title, self.lo, self.hi = x0, y0, w, h, title, lo, hi
+        self.rmin, self.rmax = rmin, rmax
         self.ticks = np.linspace(lo, hi, 5) if ticks is None else ticks
 
-    def X(self, r):
-        return int(self.x0 + (self.rmax - min(r / 1000, self.rmax)) / self.rmax * self.w)   # r in m, rmax in km
+    def X(self, r):                                      # r in m, rmin/rmax in km
+        r = min(max(r / 1000, self.rmin), self.rmax)
+        return int(self.x0 + (self.rmax - r) / (self.rmax - self.rmin) * self.w)
 
     def Y(self, v):
         return int(self.y0 + self.h - (min(max(v, self.lo), self.hi) - self.lo) / (self.hi - self.lo) * self.h)
@@ -48,6 +50,9 @@ class Plot:
             text(img, label, (self.x0 - 58, self.Y(v) + 5), 0.42, GREY)
         for km in np.arange(0, self.rmax + 1e-6, 0.5):
             text(img, f"{km:g}", (self.X(km * 1000) - 8, self.y0 + self.h + 18), 0.42, GREY)
+        if self.rmin < 0:                                # mark the threshold
+            cv2.line(img, (self.X(0), self.y0), (self.X(0), self.y0 + self.h), DIM, 1)
+            text(img, "threshold", (self.X(0) + 4, self.y0 + 14), 0.4, GREY)
         text(img, "range to threshold (km)", (self.x0 + self.w - 190, self.y0 + self.h + 38), 0.42, GREY)
         for pts, color in series:
             if len(pts) > 1:
@@ -63,6 +68,7 @@ class Renderer:
         xt = [v for r in recs for v in (r["xt_gt"], r["xt_est"]) if np.isfinite(v)]
         yw = [v for r in recs for v in (r["yaw_gt"], r["yaw_est"]) if np.isfinite(v)]
         rmax = max(0.5, np.ceil(max(r["range_m"] for r in recs) / 500) * 0.5)
+        rmin = min(0.0, np.floor(min(r["range_m"] for r in recs) / 100) * 0.1)      # km; < 0 past the threshold
         # Cross-track grid at whole metres, at least 1 m apart (2 m past an 8 m span), so a
         # few tens of centimetres of error does not fill the plot.
         lo, hi = np.floor(min(xt) - 0.25), np.ceil(max(xt) + 0.25)
@@ -70,8 +76,8 @@ class Renderer:
             lo, hi = lo - 1, hi + 1
         step = 1.0 if hi - lo <= 8 else 2.0
         self.p_xt = Plot(CAM_W + 80, 60, 540, 380, "cross-track, + right (m)", lo, hi, rmax,
-                         ticks=np.arange(lo, hi + 1e-9, step))
-        self.p_yaw = Plot(CAM_W + 80, 540, 540, 380, "yaw relative to runway (deg)", *pad(yw, 0.1), rmax)
+                         ticks=np.arange(lo, hi + 1e-9, step), rmin=rmin)
+        self.p_yaw = Plot(CAM_W + 80, 540, 540, 380, "yaw relative to runway (deg)", *pad(yw, 0.1), rmax, rmin=rmin)
         self.pos = {r["frame"]: k for k, r in enumerate(recs)}
 
     def frame(self, index) -> np.ndarray:
@@ -87,7 +93,8 @@ class Renderer:
             cs, _ = cv2.findContours(gt.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
             cv2.polylines(img, cs, True, WHITE, 2, cv2.LINE_AA)
         if np.isfinite(rec["yaw_est"]):
-            q = self.est.outline(f, self.r.calibration, index, rec["yaw_est"], -rec["xt_est"])
+            q = self.est.outline(f, self.r.calibration, index, rec["yaw_est"], -rec["xt_est"],
+                                 rec.get("height_corr_m", 0.0))
             if q is not None:
                 cv2.polylines(img, [q], True, AMBER, 2, cv2.LINE_AA)
 
@@ -100,7 +107,9 @@ class Renderer:
 
         y0 = CAM_H + 50
         text(canvas, f"{f.name}   {f.airport} {f.runway}   DeepLabV3+ masks, crab-angle EKF", (30, y0), 0.75, INK, 2)
-        text(canvas, f"weather: {f.weather}   visibility {f.visibility_m / 1000:.2f} km   range {rec['range_m']:,.0f} m"
+        where = (f"range {rec['range_m']:,.0f} m" if rec["range_m"] >= 0
+                 else f"{-rec['range_m']:,.0f} m past the threshold")
+        text(canvas, f"weather: {f.weather}   visibility {f.visibility_m / 1000:.2f} km   {where}"
                      f"   height {rec['height_m']:.0f} m   mask IoU {rec['iou']:.3f}", (30, y0 + 38), 0.62, GREY)
         rows = [("truth", WHITE, rec["xt_gt"], rec["yaw_gt"], None),
                 ("estimate", AMBER, rec["xt_est"], rec["yaw_est"], (rec["xt_err"], rec["yaw_err"]))]

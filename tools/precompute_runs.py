@@ -34,7 +34,7 @@ def main():
     for name in args.runs:
         dataset, episode = name.split("_")
         flight = Path(args.datasets) / f"xp12_dataset_{dataset}" / episode
-        result = pipeline.run(flight, segmenter=segmenter, estimator=estimator)
+        result = pipeline.run(flight, segmenter=segmenter, estimator=estimator, min_range=pipeline.DEMO_MIN_RANGE)
         result.save(out / "runs" / name)
         write_video(result, estimator, out / "runs" / name / "replay.mp4")
         archive = out / "samples" / f"{name}.tar.zst"

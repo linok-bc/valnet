@@ -12,6 +12,7 @@ evaluation experiments instead fitted them per flight to the labelled corners.
 
 import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -71,8 +72,9 @@ class Estimator:
         return run_sequence(seq, calibration, self.method, self.cfg, yolo=src,
                             frame_indices=src.available_indices(seq.seq_id), log_seg_iou=False)
 
-    def outline(self, flight, calibration, index, yaw_deg, lat_left_m):
-        """The runway's image outline (4x2 px) for a given yaw and cross-track, or None."""
+    def outline(self, flight, calibration, index, yaw_deg, lat_left_m, height_corr_m=0.0):
+        """The runway's image outline (N x 2 px) for a given yaw and cross-track, or None.
+        height_corr_m is the estimator's correction to the known height (past the threshold)."""
         from evaluation.video import _quad
         from pose_estimation.g_dof import GDofParams
         from runway_detection.xp12.calibration import pose_from_frame, scene_from_calibration
@@ -82,5 +84,6 @@ class Estimator:
             self._geometry[flight.root] = (frames, scene_from_calibration(calibration))
         frames, scene = self._geometry[flight.root]
         params = GDofParams.from_pose(pose_from_frame(frames[index], calibration), scene)
+        params = replace(params, height_m=max(params.height_m + height_corr_m, 0.3))
         q = _quad(scene, params, yaw_deg, lat_left_m)
         return None if q is None else np.round(q).astype(np.int32)

@@ -8,6 +8,7 @@ Cross-track is reported + RIGHT of the centreline (Samuel's estimator uses + lef
 """
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,7 +18,14 @@ from e2e_runway_dof_estimation import assets
 from e2e_runway_dof_estimation.data import Flight, load_flight, load_runways
 from e2e_runway_dof_estimation.estimate import Estimator, runway_calibration
 
-RANGE_BINS = [150, 300, 600, 1000, 1500]
+# The demo's span: from 1.5 km out to the end of the recording, which runs through touchdown
+# (typically ~350 m past the threshold) and the first ~190 m of the rollout.
+DEMO_MIN_RANGE = -math.inf
+
+# (lo, hi, label) in metres before the threshold; negative is past it.
+RANGE_BINS = [(-math.inf, -200, "200+ m past"), (-200, 0, "0-200 m past"), (0, 150, "0-150 m"),
+              (150, 300, "150-300 m"), (300, 600, "300-600 m"), (600, 1000, "600-1000 m"),
+              (1000, 1500, "1000-1500 m")]
 
 
 @dataclass
@@ -61,10 +69,10 @@ class Result:
                "weather": self.flight.weather, "frames": len(self.records),
                "yaw_mae_deg": mae(self.records, "yaw_err"), "xtrack_mae_m": mae(self.records, "xt_err"),
                "mask_iou": mae(self.records, "iou"), "by_range": {}}
-        for lo, hi in zip(RANGE_BINS[:-1], RANGE_BINS[1:]):
+        for lo, hi, label in RANGE_BINS:
             rs = [r for r in self.records if lo <= r["range_m"] < hi]
             if rs:
-                out["by_range"][f"{lo}-{hi} m"] = {"frames": len(rs), "yaw_mae_deg": mae(rs, "yaw_err"),
+                out["by_range"][label] = {"frames": len(rs), "yaw_mae_deg": mae(rs, "yaw_err"),
                                                   "xtrack_mae_m": mae(rs, "xt_err"), "mask_iou": mae(rs, "iou")}
         return out
 
@@ -107,8 +115,8 @@ def run(flight, segmenter=None, estimator=None, runways=None, min_range=150.0, m
         gt = flight.label_mask(i)
         pred = masks[i] > 127
         iou = float((gt & pred).sum() / max((gt | pred).sum(), 1)) if gt is not None else float("nan")
-        records.append({"frame": i, "range_m": abs(r["along_m"]), "height_m": r["height_m"],
+        records.append({"frame": i, "range_m": r["along_m"], "height_m": r["height_m"],   # < 0 past the threshold
                         "yaw_gt": r["yaw_gt"], "yaw_est": r["yaw_est"], "yaw_err": r["yaw_err"],
                         "xt_gt": -r["lat_gt"], "xt_est": -r["lat_est"], "xt_err": -r["lat_err"],
-                        "iou": iou, "status": r["status"]})
+                        "height_corr_m": r["height_corr_m"], "iou": iou, "status": r["status"]})
     return Result(flight, calibration, records, masks)

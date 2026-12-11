@@ -21,7 +21,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--flight", required=True, help=f"sample ({', '.join(assets.SAMPLES)}) or flight folder")
     ap.add_argument("--out", default=None, help="output folder (default: demo_out/<flight>)")
-    ap.add_argument("--min-range", type=float, default=150.0, help="m before the threshold")
+    ap.add_argument("--min-range", type=float, default=pipeline.DEMO_MIN_RANGE,
+                    help="m before the threshold; negative continues past it, e.g. -200 for 200 m down "
+                         "the runway (default: to the end of the recording, through touchdown)")
     ap.add_argument("--max-range", type=float, default=1500.0)
     ap.add_argument("--no-visibility-filter", action="store_true",
                     help="also run on frames beyond half the visibility")
